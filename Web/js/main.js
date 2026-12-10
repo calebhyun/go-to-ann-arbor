@@ -11,7 +11,7 @@ import { createPostProcessing } from './post-processing.js';
 import { ClusteredLighting } from 'three/addons/lighting/ClusteredLighting.js';
 import { CarRadio } from './radio.js';
 import { SquirrelMissions } from './squirrel-missions.js';
-import { syncSquirrelClimb } from './player-squirrel.js';
+import { syncSquirrelClimb, clearSquirrelMeals } from './player-squirrel.js';
 import { carRatios, newGearState, shiftGear, engineRPM } from './gearbox.js';
 import { getLocationLabel, isTypingInField, ROADS, LANDMARKS, TELEPORT_LOCATIONS } from './city-config.js';
 import { buildKayakLaunches } from './kayak-launches.js';
@@ -1901,6 +1901,7 @@ async function initApp() {
   // back to now and what earlier plays left behind (parked cars swapped) forgotten
   function resetGame() {
     squirrelMissions.reset();
+    clearSquirrelMeals(controllerManager.entities.squirrel);
     const cm = controllerManager;
     const p = cm.entities.person;
     // a round of golf or a line in the water ended now, not left to end on its own a frame later (and its saved round

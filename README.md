@@ -18,11 +18,13 @@ Squirrel mode is option **6** in the mode picker (or press **6**). Start on the 
 
 Squirrel mode also includes **Diag Crime Wave**: steal the floating pizza, fries, and bagel by running into them, sprint away from the student, and return each snack to the gold **STASH** ring at your tree. Getting caught lets you retry. Completed heists are saved; after all three, choose **Steal lunch again** to replay.
 
-To climb, face a standing tree or student and walk into them. **W/S** climbs up/down, **A/D** circles the trunk or person, and **Space** leaps away. During a heist, stay at least **2 m up for 2.5 seconds** to lose the student, then bring the snack to your stash.
+To climb, face a standing tree or student and walk into them. **W/S** climbs up/down, **A/D** circles the trunk or person, and **Space** leaps in the direction you are looking. During a heist, stay at least **2 m up for 2.5 seconds** to lose the student, then bring the snack to your stash.
 
 Climbing students lets you ride along and perch on their heads. They shake you off after four seconds; leap away with **Space** before then. Only climbing a tree makes the chasing student give up.
 
 Leaping from a tree with **Space** automatically starts a glide. **A/D** steers, **W** adds speed, **Shift** gives a faster glide, and **S** brakes and descends faster. The squirrel spreads its limbs and folds them again on landing. Ground jumps and leaps from people use the regular jump.
+
+During a glide, the chase camera eases farther back and a little higher to show the landing area, then settles back on landing. Bringing a snack to the stash automatically starts a quick munch and grows a rounder belly. Snacks eaten and belly size persist across heist replays and reloads; **Reset game** starts the squirrel lean again.
 
 ## Credits
 

@@ -84,10 +84,26 @@ class CameraSystem {
     this.followLookOffset = new THREE.Vector3();
     this.followBaseY = 0;
     this.smoothedSpeed = 0;
+    this.squirrelGlide = 0;
     this._desiredPos = new THREE.Vector3();
     this._desiredLook = new THREE.Vector3();
 
     this.bindPointerControls();
+    controllerManager.squirrelJumpHeading = () => this.squirrelLeapHeading();
+  }
+
+  squirrelLeapHeading() {
+    const entity = this.controllerManager.entities.squirrel;
+    if (!['chase', 'action', 'pov'].includes(this.activePresetId)) return entity.heading;
+    const look = this._squirrelLeapLook ??= new THREE.Vector3();
+    this.camera.getWorldDirection(look);
+    if (Math.hypot(look.x, look.z) < 0.01) return entity.heading;
+    const heading = Math.atan2(look.x, look.z);
+    // Rebase orbit to preserve its world direction as the squirrel takes the new heading.
+    this.orbitYawOffset += entity.heading - heading;
+    this.userOrbitTimer = 0.9;
+    this.followEntity = null;
+    return heading;
   }
 
   bindPointerControls() {
@@ -188,6 +204,7 @@ class CameraSystem {
     this.isDragging = false;
     this.resetOrbit();
     this.smoothedSpeed = 0;
+    this.squirrelGlide = 0;
     this.followEntity = null;
     this.followOffset.set(0, 0, 0);
     this.followLookOffset.set(0, 0, 0);
@@ -671,6 +688,9 @@ class CameraSystem {
     // slows down); speedLag is about how far their former world-space smoothing left them trailing at 60 FPS
     this.smoothedSpeed += (Math.abs(entity.speed) - this.smoothedSpeed) * (1 - Math.exp(-dt * 3.0));
     const speedLag = this.smoothedSpeed * 0.1;
+    // Ease into a wider landing view, then settle back into the original rear chase.
+    const glideTarget = entity.type === 'squirrel' && entity.gliding ? 1 : 0;
+    this.squirrelGlide += (glideTarget - this.squirrelGlide) * (1 - Math.exp(-dt * 3.5));
 
     // looking back (X, the left stick's click, held: controllers.js keys.lookBack): every follow view turned to see
     // what's behind, at once (a glance, not a pan), and back as it's let go
@@ -694,8 +714,9 @@ class CameraSystem {
         // backing up it rises and pulls back over the trailer's end to show where it's going (rigChase)
         if (entity.trailer?.placed) { this.rigChase(entity, dt, back); break; }
         // (back a little further on a car's nitrous, as it pulls away from the view)
-        const dist = entity.chaseDistance * this.zoomMultiplier * (1 + Math.min(0.25, this.smoothedSpeed * 0.01) + (entity.nos?.on || 0) * 0.1);
-        const height = entity.chaseHeight * this.zoomMultiplier + Math.sin(this.orbitPitchOffset) * dist * 0.85;
+        const glide = entity.type === 'squirrel' ? this.squirrelGlide : 0;
+        const dist = entity.chaseDistance * this.zoomMultiplier * (1 + glide * 0.75) * (1 + Math.min(0.25, this.smoothedSpeed * 0.01) + (entity.nos?.on || 0) * 0.1);
+        const height = (entity.chaseHeight + glide * 0.75) * this.zoomMultiplier + Math.sin(this.orbitPitchOffset) * dist * 0.85;
         const horizDist = Math.cos(this.orbitPitchOffset) * dist + speedLag;
 
         desiredPos.set(
@@ -706,9 +727,9 @@ class CameraSystem {
 
         const lookUpBias = entity.type === 'squirrel' ? 0 : entity.type === 'helicopter' ? 0.2 : (entity.type === 'car' ? 0.52 : 1.55);
         desiredLook.set(
-          entity.position.x + Math.sin(ahead) * (entity.type === 'squirrel' ? 0.45 : 5.2),
-          entity.position.y + entity.cameraTargetOffset.y + lookUpBias + (this.lookUp || 0),
-          entity.position.z + Math.cos(ahead) * (entity.type === 'squirrel' ? 0.45 : 5.2)
+          entity.position.x + Math.sin(ahead) * (entity.type === 'squirrel' ? 0.45 + glide * 1.6 : 5.2),
+          entity.position.y + entity.cameraTargetOffset.y - glide * 0.2 + lookUpBias + (this.lookUp || 0),
+          entity.position.z + Math.cos(ahead) * (entity.type === 'squirrel' ? 0.45 + glide * 1.6 : 5.2)
         );
         break;
       }

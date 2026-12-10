@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { PersonCrowd, PersonRig } from './pedestrians.js';
 import { load, save } from '../lamp-game.js';
+import { feedSquirrel } from './player-squirrel.js';
 
 const HEISTS = [
   { title: 'Grand Theft Pizza', food: 'pizza', x: 849, z: 225, shout: 'THAT WAS FOURTEEN DOLLARS.', win: 'One small bite for squirrel. One entire lunch for squirrel.' },
@@ -150,7 +151,8 @@ export class SquirrelMissions {
     const trophy = food.clone(true); trophy.visible = true; trophy.scale.setScalar(1);
     trophy.position.set((this.index - 1) * 0.42, 0.08, 0); trophy.rotation.set(0, this.index * 1.2, 0);
     this.stash.add(trophy);
-    this.notice(HEISTS[this.index].win, 3.5);
+    feedSquirrel(this.cm.entities.squirrel);
+    this.notice(`Nom. ${HEISTS[this.index].win}`, 3.5);
     this.index++; save(KEY, { completed: this.index });
     this.phase = 'celebrate'; this.timer = 3.5;
   }
@@ -259,9 +261,9 @@ export class SquirrelMissions {
     const carrying = ['chase', 'escaped'].includes(this.phase), done = this.phase === 'complete';
     const climbing = this.cm.entities.squirrel.climbing;
     const escape = climbing?.kind === 'person' ? 'Clinging to a student! Space to leap off before they shake you loose.' : climbing ? (climbing.height >= 2 ? `Hang on! Lose the student in ${Math.max(0, Math.ceil(2.5 - (this.escapeTime || 0)))}s.` : 'Climb at least 2 m to get out of reach.') : 'Escape! Sprint to your stash, or climb a tree.';
-    ui.count.textContent = `${this.index} / ${HEISTS.length} stashed`;
+    ui.count.textContent = `${this.index} / ${HEISTS.length} stashed · ${this.cm.entities.squirrel.meals || 0} snacks eaten`;
     ui.title.textContent = done ? 'Campus menace certified.' : this.phase === 'celebrate' ? 'Lunch secured.' : h.title;
-    let objective = done ? 'Three lunches. Zero remorse.' : this.phase === 'escaped' ? 'Lost them! Jump down or climb down, then return to your gold stash.' : carrying ? escape : this.phase === 'retry' ? 'Caught! Let the student return, then try again.' : this.phase === 'celebrate' ? 'Added to your stash. Next heist coming up…' : `Run into the floating ${h.food} to steal it.`;
+    let objective = done ? 'Three lunches. Zero remorse.' : this.phase === 'escaped' ? 'Lost them! Jump down or climb down, then return to your gold stash.' : carrying ? escape : this.phase === 'retry' ? 'Caught! Let the student return, then try again.' : this.phase === 'celebrate' ? 'Lunch break! Your belly is getting rounder. Next heist coming up…' : `Run into the floating ${h.food} to steal it.`;
     if (carrying && this.cm.entities.squirrel.gliding) objective = 'Gliding! Steer toward your gold stash. Backward brakes and descends.';
     if (ui.objective.textContent !== objective) ui.objective.textContent = objective;
     ui.quote.textContent = this.phase === 'escaped' ? '“Fine. Keep it. I have a lecture.”' : carrying ? `“${h.shout}”` : this.phase === 'seek' ? '*The student disagrees about the “free” part.' : '';
