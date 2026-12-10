@@ -569,7 +569,7 @@ class CameraSystem {
     let clear = 1;
     const parking = cm.parking;
     if (cm.solidAt && entity.type !== 'helicopter' && !(parking && parking.inside(entity.position.x, entity.position.z))) {
-      const hx = entity.position.x, hy = entity.position.y + 1.2, hz = entity.position.z;
+      const hx = entity.position.x, hy = entity.position.y + (entity.type === 'squirrel' ? 0.2 : 1.2), hz = entity.position.z;
       const dx = this.currentPos.x - hx, dy = this.currentPos.y - hy, dz = this.currentPos.z - hz;
       // a sample every meter or so, and the camera's own spot last
       const n = Math.max(3, Math.min(10, Math.ceil(Math.hypot(dx, dz))));
@@ -580,7 +580,7 @@ class CameraSystem {
     }
     this.wallPull = clear < (this.wallPull ?? 1) ? clear : (this.wallPull ?? 1) + (clear - (this.wallPull ?? 1)) * (1 - Math.exp(-dt * 2.5));
     if (this.wallPull >= 0.999) return;
-    const hy = entity.position.y + 1.2, k = this.wallPull;
+    const hy = entity.position.y + (entity.type === 'squirrel' ? 0.2 : 1.2), k = this.wallPull;
     this.currentPos.set(
       entity.position.x + (this.currentPos.x - entity.position.x) * k,
       hy + (this.currentPos.y - hy) * k,
@@ -683,6 +683,8 @@ class CameraSystem {
 
     if (this.updateOverride(dt)) return;
     if (this.updateJumpCam(entity, dt)) return;
+    const near = entity.type === 'squirrel' ? 0.04 : 0.35;
+    if (this.camera.near !== near) { this.camera.near = near; this.camera.updateProjectionMatrix(); }
     if (this.updateFlyover(dt)) return;
     if (this.updateSwingCam(entity, dt)) return;
 
@@ -702,19 +704,19 @@ class CameraSystem {
           entity.position.z - Math.cos(totalYaw) * horizDist
         );
 
-        const lookUpBias = entity.type === 'helicopter' ? 0.2 : (entity.type === 'car' ? 0.52 : 1.55);
+        const lookUpBias = entity.type === 'squirrel' ? 0 : entity.type === 'helicopter' ? 0.2 : (entity.type === 'car' ? 0.52 : 1.55);
         desiredLook.set(
-          entity.position.x + Math.sin(ahead) * 5.2,
+          entity.position.x + Math.sin(ahead) * (entity.type === 'squirrel' ? 0.45 : 5.2),
           entity.position.y + entity.cameraTargetOffset.y + lookUpBias + (this.lookUp || 0),
-          entity.position.z + Math.cos(ahead) * 5.2
+          entity.position.z + Math.cos(ahead) * (entity.type === 'squirrel' ? 0.45 : 5.2)
         );
         break;
       }
 
       case 'action': {
-        const sideOffset = entity.type === 'car' ? 2.65 : (entity.type === 'helicopter' ? 4.2 : 0.95);
-        const backDist = (entity.type === 'car' ? 3.6 : (entity.type === 'helicopter' ? 8.5 : 2.8)) + speedLag;
-        const lowY = entity.type === 'helicopter' ? entity.position.y + 1.2 : entity.position.y + 0.92;
+        const sideOffset = entity.type === 'squirrel' ? 0.5 : entity.type === 'car' ? 2.65 : (entity.type === 'helicopter' ? 4.2 : 0.95);
+        const backDist = (entity.type === 'squirrel' ? 1.1 : entity.type === 'car' ? 3.6 : (entity.type === 'helicopter' ? 8.5 : 2.8)) + speedLag;
+        const lowY = entity.type === 'squirrel' ? entity.position.y + 0.4 : entity.type === 'helicopter' ? entity.position.y + 1.2 : entity.position.y + 0.92;
 
         desiredPos.set(
           entity.position.x - Math.sin(ahead) * backDist + Math.cos(ahead) * sideOffset,
@@ -722,9 +724,9 @@ class CameraSystem {
           entity.position.z - Math.cos(ahead) * backDist - Math.sin(ahead) * sideOffset
         );
         desiredLook.set(
-          entity.position.x + Math.sin(ahead) * 3.2,
-          entity.position.y + 1.05,
-          entity.position.z + Math.cos(ahead) * 3.2
+          entity.position.x + Math.sin(ahead) * (entity.type === 'squirrel' ? 0.4 : 3.2),
+          entity.position.y + (entity.type === 'squirrel' ? 0.18 : 1.05),
+          entity.position.z + Math.cos(ahead) * (entity.type === 'squirrel' ? 0.4 : 3.2)
         );
         break;
       }
@@ -732,6 +734,7 @@ class CameraSystem {
       case 'pov': {
         let fwdOffset = 0.35;
         let eyeY = 1.68;
+        if (entity.type === 'squirrel') { fwdOffset = 0.16; eyeY = 0.13; }
         if (entity.type === 'car') {
           fwdOffset = 0.55;
           eyeY = 1.52;
